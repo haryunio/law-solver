@@ -14,6 +14,7 @@ import {
   trackEvent,
 } from "../lib/analytics";
 import { useOfflineSession } from "../hooks/useOfflineSession";
+import { useQuestionKeyboardShortcuts } from "../hooks/useQuestionKeyboardShortcuts";
 
 export function ReviewAllPage() {
   const { sessionId = "" } = useParams();
@@ -83,6 +84,12 @@ export function ReviewAllPage() {
       activeBtn.scrollIntoView({ behavior: "smooth", block: "nearest" });
     }
   }, [index, omrRefs]);
+
+  useQuestionKeyboardShortcuts({
+    enabled: Boolean(session && session.status === "completed" && current && !isSheetOpen),
+    onPrevious: index > 0 ? () => setIndex((prev) => Math.max(0, prev - 1)) : undefined,
+    onNext: index < questions.length - 1 ? () => setIndex((prev) => Math.min(questions.length - 1, prev + 1)) : undefined,
+  });
 
   if (!session) {
     return (

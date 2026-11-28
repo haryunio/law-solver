@@ -16,6 +16,7 @@ import {
 } from "../../lib/analytics";
 import { downloadSessionCsv } from "../../lib/csv";
 import { useOfflineSession } from "../../hooks/useOfflineSession";
+import { useQuestionKeyboardShortcuts } from "../../hooks/useQuestionKeyboardShortcuts";
 import { useSolveViewport } from "../../hooks/useSolveViewport";
 import { formatElapsedTime } from "../../lib/time";
 import { useTestStore } from "../../store/useTestStore";
@@ -139,6 +140,73 @@ export function CbtSolveScreen({
     }
   }, [index, session]);
 
+  const current = session?.questions[index];
+
+  const handleAnswer = (answer: string) => {
+    if (!session || !current) return;
+    if (sessionOverride) {
+      onAnswerChange?.(current.id, answer as AnswerValue);
+      return;
+    }
+    updateAnswer(session.id, current.id, answer as AnswerValue);
+  };
+
+  const trackCurrentQuestion = (navigationMethod: QuestionNavigationMethod) => {
+    if (!session || !current) return;
+    if (current.my_answer === "" || trackedQuestionIdsRef.current.has(current.id)) return;
+
+    trackedQuestionIdsRef.current.add(current.id);
+    trackEvent("question_completed", {
+      question_type: toAnalyticsQuestionType(session.type),
+      navigation_method: navigationMethod,
+    });
+  };
+
+  const goToQuestion = (nextIndex: number, navigationMethod: QuestionNavigationMethod) => {
+    if (!session || !current) return;
+    const boundedIndex = Math.max(0, Math.min(session.total_questions - 1, nextIndex));
+    if (boundedIndex === index) return;
+    onQuestionLeave?.(current.id);
+    trackCurrentQuestion(navigationMethod);
+    setIndex(boundedIndex);
+  };
+
+  const goToNext = (navigationMethod: QuestionNavigationMethod = "next_button") => {
+    goToQuestion(index + 1, navigationMethod);
+  };
+
+  useQuestionKeyboardShortcuts({
+    enabled: Boolean(session && current && !isOmrOpen && !isPauseDialogOpen && !isSubmitDialogOpen),
+    containerRef: viewportRef,
+    onSelectDigit: (digit) => {
+      if (!session || !current) return false;
+      if (session.type === "OX") {
+        if (digit === 1) {
+          handleAnswer("O");
+          return true;
+        }
+        if (digit === 2) {
+          handleAnswer("X");
+          return true;
+        }
+        return false;
+      }
+      if (session.type === "5-choice") {
+        const choiceCount = current.choices?.length ?? 0;
+        if (digit >= 1 && digit <= choiceCount) {
+          handleAnswer(String(digit));
+          return true;
+        }
+        return false;
+      }
+      return false;
+    },
+    onPrevious: index > 0 ? () => goToQuestion(index - 1, "previous_button") : undefined,
+    onNext: session && index < session.total_questions - 1
+      ? (trigger) => goToNext(trigger === "enter" ? "enter" : "next_button")
+      : undefined,
+  });
+
   if (!session) {
     return (
       <div className="app-page p-6">
@@ -149,7 +217,6 @@ export function CbtSolveScreen({
     );
   }
 
-  const current = session.questions[index];
   if (!current) {
     return (
       <div className="app-page p-6">
@@ -174,36 +241,6 @@ export function CbtSolveScreen({
     session.type === "5-choice"
       ? "md:h-auto md:max-h-full md:self-start"
       : "md:h-full md:max-h-full";
-
-  const handleAnswer = (answer: string) => {
-    if (sessionOverride) {
-      onAnswerChange?.(current.id, answer as AnswerValue);
-      return;
-    }
-    updateAnswer(session.id, current.id, answer as AnswerValue);
-  };
-
-  const trackCurrentQuestion = (navigationMethod: QuestionNavigationMethod) => {
-    if (current.my_answer === "" || trackedQuestionIdsRef.current.has(current.id)) return;
-
-    trackedQuestionIdsRef.current.add(current.id);
-    trackEvent("question_completed", {
-      question_type: toAnalyticsQuestionType(session.type),
-      navigation_method: navigationMethod,
-    });
-  };
-
-  const goToQuestion = (nextIndex: number, navigationMethod: QuestionNavigationMethod) => {
-    const boundedIndex = Math.max(0, Math.min(session.total_questions - 1, nextIndex));
-    if (boundedIndex === index) return;
-    onQuestionLeave?.(current.id);
-    trackCurrentQuestion(navigationMethod);
-    setIndex(boundedIndex);
-  };
-
-  const goToNext = (navigationMethod: QuestionNavigationMethod = "next_button") => {
-    goToQuestion(index + 1, navigationMethod);
-  };
 
   const handleShortSubmit = (e: React.KeyboardEvent) => {
     if (e.nativeEvent.isComposing) return; // 한글 조합 중일 때는 동작 방지
