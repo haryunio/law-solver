@@ -88,6 +88,21 @@ describe("SettingsPage durable file restore", () => {
     expect(screen.getByRole("button", { name: "자동 하이퍼링크" }).textContent).toContain("끔");
   });
 
+  it("displays the read-only keyboard shortcut reference in the appearance tab", () => {
+    render(<MemoryRouter><SettingsPage /></MemoryRouter>);
+    const heading = screen.getByRole("heading", { name: "키보드 단축키" });
+    const card = heading.closest("article")!;
+    expect(card.textContent).toContain("OX 선지 선택 (O, X)");
+    expect(card.textContent).toContain("5지선다 선지 선택");
+    expect(card.textContent).toContain("다음 문제 이동");
+    expect(card.textContent).toContain("이전 문제 이동");
+    expect(card.textContent).toContain("정답/해설 보기 및 숨기기");
+    expect(card.textContent).toContain("책갈피 추가 및 해제");
+    expect(Array.from(card.querySelectorAll("kbd")).map((node) => node.textContent)).toEqual([
+      "1", "2", "1", "5", "Enter", "→", "←", "Q", "W",
+    ]);
+  });
+
   it("keeps the confirmation open until IndexedDB persistence finishes", async () => {
     let resolveImport: (() => void) | undefined;
     useTestStore.setState({

@@ -201,4 +201,22 @@ describe("multiple accepted choices in review screens", () => {
     const chapterRow = screen.getByText("테스트 파트").parentElement!;
     expect(Array.from(chapterRow.children).map((cell) => cell.textContent)).toEqual(["테스트 파트", "2", "1", "0", "1", "50%"]);
   });
+
+  it("navigates review questions with Enter and arrow keys unless mobile OMR is open", () => {
+    renderReview("all");
+    expect(screen.getByText("허용된 답을 선택한 문제")).toBeTruthy();
+
+    fireEvent.keyDown(window, { key: "ArrowRight" });
+    expect(screen.getByText("다른 답을 선택한 문제")).toBeTruthy();
+
+    fireEvent.keyDown(window, { key: "ArrowLeft" });
+    expect(screen.getByText("허용된 답을 선택한 문제")).toBeTruthy();
+
+    fireEvent.keyDown(window, { key: "Enter" });
+    expect(screen.getByText("다른 답을 선택한 문제")).toBeTruthy();
+
+    fireEvent.click(screen.getByRole("button", { name: "OMR" }));
+    fireEvent.keyDown(window, { key: "ArrowLeft" });
+    expect(screen.getByText("다른 답을 선택한 문제")).toBeTruthy();
+  });
 });

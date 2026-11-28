@@ -15,6 +15,7 @@ import {
 import { getWrongQuestions } from "../lib/session";
 import { useTestStore } from "../store/useTestStore";
 import { useOfflineSession } from "../hooks/useOfflineSession";
+import { useQuestionKeyboardShortcuts } from "../hooks/useQuestionKeyboardShortcuts";
 
 export function WrongAnswersPage() {
   const { sessionId = "" } = useParams();
@@ -88,6 +89,42 @@ export function WrongAnswersPage() {
     }
   }, [index, wrongQuestions.length]);
 
+  const saveCurrentNote = async (): Promise<boolean> => {
+    if (session && current) {
+      if (adapter?.saveWrongNote) {
+        if (note === (current.wrong_note || "")) return true;
+        setIsSavingNote(true);
+        try {
+          await adapter.saveWrongNote(current.id, note);
+        } catch {
+          // The adapter reports the error; keep the draft and current question intact.
+          return false;
+        } finally {
+          setIsSavingNote(false);
+        }
+      } else {
+        updateWrongNote(session.id, current.id, note);
+      }
+    }
+    return true;
+  };
+
+  const goToPrev = async () => {
+    if (!(await saveCurrentNote())) return;
+    setIndex((prev) => Math.max(0, prev - 1));
+  };
+
+  const goToNext = async () => {
+    if (!(await saveCurrentNote())) return;
+    setIndex((prev) => Math.min(wrongQuestions.length - 1, prev + 1));
+  };
+
+  useQuestionKeyboardShortcuts({
+    enabled: Boolean(session && session.status === "completed" && current && !isSheetOpen && !isSavingNote),
+    onPrevious: index > 0 ? () => { void goToPrev(); } : undefined,
+    onNext: index < wrongQuestions.length - 1 ? () => { void goToNext(); } : undefined,
+  });
+
   if (!session) {
     return (
       <div className="app-page p-6">
@@ -156,39 +193,9 @@ export function WrongAnswersPage() {
   }
   const solveNo = solveOrderMap.get(current.id) ?? index + 1;
 
-  const saveCurrentNote = async (): Promise<boolean> => {
-    if (session && current) {
-      if (adapter?.saveWrongNote) {
-        if (note === (current.wrong_note || "")) return true;
-        setIsSavingNote(true);
-        try {
-          await adapter.saveWrongNote(current.id, note);
-        } catch {
-          // The adapter reports the error; keep the draft and current question intact.
-          return false;
-        } finally {
-          setIsSavingNote(false);
-        }
-      } else {
-        updateWrongNote(session.id, current.id, note);
-      }
-    }
-    return true;
-  };
-
   const goToResult = async () => {
     if (!(await saveCurrentNote())) return;
     navigate(adapter?.resultPath(session.id) ?? `/result/${session.id}`);
-  };
-
-  const goToPrev = async () => {
-    if (!(await saveCurrentNote())) return;
-    setIndex((prev) => Math.max(0, prev - 1));
-  };
-
-  const goToNext = async () => {
-    if (!(await saveCurrentNote())) return;
-    setIndex((prev) => Math.min(wrongQuestions.length - 1, prev + 1));
   };
 
   const goToIndex = async (newIndex: number) => {

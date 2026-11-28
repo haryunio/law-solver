@@ -100,4 +100,48 @@ describe("wrong-answer review navigation", () => {
     expect(screen.getByText("두 번째 오답")).toBeTruthy();
     expect(screen.queryByRole("region", { name: "오답 OMR 이동" })).toBeNull();
   });
+
+  it("navigates with Enter and arrow keys while ignoring keys inside the wrong-note textarea or mobile OMR", async () => {
+    const saveWrongNote = vi.fn().mockResolvedValue(undefined);
+    renderWrong(saveWrongNote);
+
+    // At first item, ArrowLeft does not trigger save or navigation.
+    await act(async () => {
+      fireEvent.keyDown(window, { key: "ArrowLeft" });
+    });
+    expect(saveWrongNote).not.toHaveBeenCalled();
+    expect(screen.getByText("첫 번째 오답")).toBeTruthy();
+
+    // Typing inside textarea does not trigger navigation shortcuts.
+    const textarea = screen.getByRole("textbox", { name: "오답 노트" });
+    textarea.focus();
+    fireEvent.change(textarea, { target: { value: "키보드 저장 메모" } });
+    await act(async () => {
+      fireEvent.keyDown(textarea, { key: "Enter" });
+      fireEvent.keyDown(textarea, { key: "ArrowRight" });
+    });
+    expect(saveWrongNote).not.toHaveBeenCalled();
+    expect(screen.getByText("첫 번째 오답")).toBeTruthy();
+
+    // Blurring textarea allows Enter to save and advance to the next wrong question.
+    textarea.blur();
+    await act(async () => {
+      fireEvent.keyDown(window, { key: "Enter" });
+    });
+    expect(saveWrongNote).toHaveBeenCalledWith("first-wrong", "키보드 저장 메모");
+    expect(screen.getByText("두 번째 오답")).toBeTruthy();
+
+    // ArrowLeft moves back to the previous wrong question.
+    await act(async () => {
+      fireEvent.keyDown(window, { key: "ArrowLeft" });
+    });
+    expect(screen.getByText("첫 번째 오답")).toBeTruthy();
+
+    // Mobile OMR sheet blocks keyboard navigation.
+    fireEvent.click(screen.getByRole("button", { name: "OMR" }));
+    await act(async () => {
+      fireEvent.keyDown(window, { key: "ArrowRight" });
+    });
+    expect(screen.getByText("첫 번째 오답")).toBeTruthy();
+  });
 });
