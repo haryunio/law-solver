@@ -213,3 +213,224 @@ describe("CbtSolveScreen online adapter", () => {
     await waitFor(() => expect(screen.getByText("첫 번째 해설")).toBeTruthy());
   });
 });
+
+describe("CbtSolveScreen keyboard shortcuts", () => {
+  it("selects choices 1-5 and navigates with Enter and arrow keys on 5-choice questions", () => {
+    const onAnswerChange = vi.fn();
+    const onQuestionLeave = vi.fn();
+    render(
+      <MemoryRouter>
+        <CbtSolveScreen
+          sessionId={session.id}
+          sessionOverride={session}
+          onAnswerChange={onAnswerChange}
+          onQuestionLeave={onQuestionLeave}
+        />
+      </MemoryRouter>,
+    );
+
+    fireEvent.keyDown(window, { key: "3" });
+    expect(onAnswerChange).toHaveBeenCalledWith("question-1", "3");
+    fireEvent.keyDown(window, { key: "5" });
+    expect(onAnswerChange).toHaveBeenCalledWith("question-1", "5");
+
+    // Modifier keys are ignored.
+    fireEvent.keyDown(window, { key: "1", ctrlKey: true });
+    fireEvent.keyDown(window, { key: "1", metaKey: true });
+    fireEvent.keyDown(window, { key: "1", altKey: true });
+    expect(onAnswerChange).toHaveBeenCalledTimes(2);
+
+    // At first question, ArrowLeft does nothing.
+    fireEvent.keyDown(window, { key: "ArrowLeft" });
+    expect(screen.getByText("첫 번째 문제")).toBeTruthy();
+    expect(onQuestionLeave).not.toHaveBeenCalled();
+
+    // Enter advances to the next question.
+    fireEvent.keyDown(window, { key: "Enter" });
+    expect(screen.getByText("두 번째 문제")).toBeTruthy();
+    expect(onQuestionLeave).toHaveBeenCalledWith("question-1");
+
+    // At last question, Enter/ArrowRight stay on the last question without submitting.
+    fireEvent.keyDown(window, { key: "Enter" });
+    fireEvent.keyDown(window, { key: "ArrowRight" });
+    expect(screen.getByText("두 번째 문제")).toBeTruthy();
+
+    // ArrowLeft returns to the previous question, ArrowRight moves forward again.
+    fireEvent.keyDown(window, { key: "ArrowLeft" });
+    expect(screen.getByText("첫 번째 문제")).toBeTruthy();
+    fireEvent.keyDown(window, { key: "ArrowRight" });
+    expect(screen.getByText("두 번째 문제")).toBeTruthy();
+  });
+
+  it("maps 1 to O, 2 to X, ignores 3-5, and navigates on OX questions", () => {
+    const onAnswerChange = vi.fn();
+    const oxSession: TestSession = {
+      ...session,
+      type: "OX",
+      questions: [
+        { id: "ox-1", no: 1, question: "OX 첫 문항", answer: "O", my_answer: "", originalRow: {} },
+        { id: "ox-2", no: 2, question: "OX 둘째 문항", answer: "X", my_answer: "", originalRow: {} },
+      ],
+    };
+    render(
+      <MemoryRouter>
+        <CbtSolveScreen
+          sessionId={oxSession.id}
+          sessionOverride={oxSession}
+          onAnswerChange={onAnswerChange}
+        />
+      </MemoryRouter>,
+    );
+
+    fireEvent.keyDown(window, { key: "1" });
+    expect(onAnswerChange).toHaveBeenLastCalledWith("ox-1", "O");
+    fireEvent.keyDown(window, { key: "2" });
+    expect(onAnswerChange).toHaveBeenLastCalledWith("ox-1", "X");
+    fireEvent.keyDown(window, { key: "3" });
+    fireEvent.keyDown(window, { key: "4" });
+    fireEvent.keyDown(window, { key: "5" });
+    expect(onAnswerChange).toHaveBeenCalledTimes(2);
+
+    fireEvent.keyDown(window, { key: "ArrowRight" });
+    expect(screen.getByText("OX 둘째 문항")).toBeTruthy();
+  });
+
+  it("advances on Enter after selecting a choice and respects dialogs, OMR sheet, inert wrapper, and focused controls", () => {
+    const onAnswerChange = vi.fn();
+    const selectedSession: TestSession = {
+      ...session,
+      total_questions: 3,
+      questions: [
+        { ...session.questions[0]!, my_answer: "2" },
+        { ...session.questions[1]!, my_answer: "" },
+        {
+          id: "question-3",
+          no: 3,
+          question: "세 번째 문제",
+          choices: ["가", "나", "다", "라", "마"],
+          answer: "3",
+          my_answer: "",
+          originalRow: {},
+        },
+      ],
+    };
+    const { container } = render(
+      <MemoryRouter>
+        <CbtSolveScreen
+          sessionId={selectedSession.id}
+          sessionOverride={selectedSession}
+          onAnswerChange={onAnswerChange}
+        />
+      </MemoryRouter>,
+    );
+
+    // Clicking/focusing an already-selected choice button still lets Enter advance cleanly.
+    const selectedChoice = screen.getByRole("button", { name: "2 나" });
+    selectedChoice.focus();
+    fireEvent.keyDown(selectedChoice, { key: "Enter" });
+    expect(screen.getByText("두 번째 문제")).toBeTruthy();
+    expect(document.activeElement).not.toBe(selectedChoice);
+
+    // Focus on another button (like ? or 이전 문제) keeps Enter from hijacking it.
+    const prevButton = screen.getByRole("button", { name: /이전 문제/ });
+    prevButton.focus();
+    fireEvent.keyDown(prevButton, { key: "Enter" });
+    expect(screen.getByText("두 번째 문제")).toBeTruthy();
+
+    // Pause dialog disables keyboard shortcuts.
+    fireEvent.click(screen.getByRole("button", { name: "일시 중단" }));
+    fireEvent.keyDown(window, { key: "1" });
+    fireEvent.keyDown(window, { key: "ArrowRight" });
+    expect(onAnswerChange).not.toHaveBeenCalled();
+    expect(screen.getByText("두 번째 문제")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "계속 풀기" }));
+
+    // Mobile OMR sheet disables keyboard shortcuts.
+    fireEvent.click(screen.getByRole("button", { name: "OMR 빠른 이동 열기" }));
+    fireEvent.keyDown(window, { key: "ArrowRight" });
+    expect(screen.getByText("두 번째 문제")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "닫기" }));
+
+    // Inert ancestor (e.g., pending online submit/pause) disables keyboard shortcuts.
+    container.setAttribute("inert", "");
+    fireEvent.keyDown(window, { key: "1" });
+    fireEvent.keyDown(window, { key: "ArrowRight" });
+    expect(onAnswerChange).not.toHaveBeenCalled();
+    expect(screen.getByText("두 번째 문제")).toBeTruthy();
+    container.removeAttribute("inert");
+  });
+
+  it("does not interfere with typing or double-advance on short-answer inputs", () => {
+    const onAnswerChange = vi.fn();
+    const shortSession: TestSession = {
+      ...session,
+      type: "short",
+      total_questions: 3,
+      questions: [
+        { id: "short-1", no: 1, question: "단답 1", answer: "답1", my_answer: "", originalRow: {} },
+        { id: "short-2", no: 2, question: "단답 2", answer: "답2", my_answer: "", originalRow: {} },
+        { id: "short-3", no: 3, question: "단답 3", answer: "답3", my_answer: "", originalRow: {} },
+      ],
+    };
+    render(
+      <MemoryRouter>
+        <CbtSolveScreen
+          sessionId={shortSession.id}
+          sessionOverride={shortSession}
+          onAnswerChange={onAnswerChange}
+        />
+      </MemoryRouter>,
+    );
+
+    const input = screen.getByRole("textbox");
+    input.focus();
+    fireEvent.keyDown(input, { key: "1" });
+    fireEvent.keyDown(input, { key: "ArrowRight" });
+    fireEvent.keyDown(input, { key: "q", code: "KeyQ" });
+    fireEvent.keyDown(input, { key: "w", code: "KeyW" });
+    expect(onAnswerChange).not.toHaveBeenCalled();
+    expect(screen.getByText("단답 1")).toBeTruthy();
+
+    fireEvent.keyDown(input, { key: "Enter" });
+    expect(screen.getByText("단답 2")).toBeTruthy();
+  });
+
+  it("toggles explanation with Q and bookmark with W, including Korean IME key codes", async () => {
+    const onBookmarkChange = vi.fn();
+    let resolveReveal: ((value: boolean) => void) | undefined;
+    const onAnswerRevealRequest = vi.fn(() => new Promise<boolean>((resolve) => {
+      resolveReveal = resolve;
+    }));
+    render(
+      <MemoryRouter>
+        <CbtSolveScreen
+          sessionId={session.id}
+          sessionOverride={session}
+          canRevealAnswer={false}
+          onAnswerRevealRequest={onAnswerRevealRequest}
+          onBookmarkChange={onBookmarkChange}
+        />
+      </MemoryRouter>,
+    );
+
+    // Q triggers explanation reveal and ignores duplicate presses while loading.
+    fireEvent.keyDown(window, { key: "q", code: "KeyQ" });
+    fireEvent.keyDown(window, { key: "q", code: "KeyQ" });
+    expect(onAnswerRevealRequest).toHaveBeenCalledTimes(1);
+    expect(onAnswerRevealRequest).toHaveBeenCalledWith("question-1");
+
+    await act(async () => resolveReveal?.(true));
+    await waitFor(() => expect(screen.getByText("첫 번째 해설")).toBeTruthy());
+
+    // Pressing Q again (even under Korean IME layout) hides the explanation.
+    fireEvent.keyDown(window, { key: "ㅂ", code: "KeyQ" });
+    expect(screen.queryByText("첫 번째 해설")).toBeNull();
+
+    // W toggles bookmark (both English and Korean IME key code) and ignores modifier shortcuts.
+    fireEvent.keyDown(window, { key: "w", code: "KeyW" });
+    fireEvent.keyDown(window, { key: "ㅈ", code: "KeyW" });
+    fireEvent.keyDown(window, { key: "w", code: "KeyW", metaKey: true });
+    expect(onBookmarkChange).toHaveBeenCalledTimes(2);
+    expect(onBookmarkChange).toHaveBeenCalledWith("question-1");
+  });
+});
