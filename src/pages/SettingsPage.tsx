@@ -36,6 +36,15 @@ const fontOptions: Array<{ id: FontFamily; label: string; className: string }> =
   { id: "nanum-myeongjo", label: "나눔명조", className: "font-nanum-myeongjo" },
 ];
 
+const keyboardShortcuts: Array<{ label: string; keys: string[]; range?: boolean }> = [
+  { label: "OX 선지 선택 (O, X)", keys: ["1", "2"] },
+  { label: "5지선다 선지 선택", keys: ["1", "5"], range: true },
+  { label: "다음 문제 이동", keys: ["Enter", "→"] },
+  { label: "이전 문제 이동", keys: ["←"] },
+  { label: "정답/해설 보기 및 숨기기", keys: ["Q"] },
+  { label: "책갈피 추가 및 해제", keys: ["W"] },
+];
+
 export function SettingsPage() {
   const [activeTab, setActiveTab] = useState<SettingsTab>("appearance");
   const [dialog, setDialog] = useState<DialogState | null>(null);
@@ -293,6 +302,42 @@ export function SettingsPage() {
                     onChange={(value) => setPrecedentLinkProvider(normalizePrecedentLinkProvider(value))}
                   />
                 </div>
+              </article>
+              <article className="app-card rounded-2xl border p-5 sm:p-6">
+                <p className="text-xs font-bold tracking-[0.14em] text-red-600 dark:text-red-400">SHORTCUTS</p>
+                <h2 className="mt-2 text-xl font-bold text-stone-950 dark:text-stone-100">키보드 단축키</h2>
+                <p className="mt-1 text-xs leading-5 text-stone-500 dark:text-stone-400">
+                  문제 풀이와 복습 화면에서 사용할 수 있는 단축키 목록입니다.
+                </p>
+                <dl className="app-subtle-surface app-radius-inset mt-5 divide-y divide-stone-200/80 rounded-xl border px-4 dark:divide-stone-800">
+                  {keyboardShortcuts.map((shortcut) => (
+                    <div key={shortcut.label} className="flex items-center justify-between gap-3 py-2.5 text-sm">
+                      <dt className="text-stone-700 dark:text-stone-300">{shortcut.label}</dt>
+                      <dd className="flex shrink-0 items-center gap-1.5">
+                        {shortcut.range ? (
+                          <>
+                            <kbd className="app-neutral-box app-radius-tag inline-flex min-w-7 items-center justify-center px-2 py-0.5 font-mono text-xs font-semibold text-stone-800 dark:text-stone-200">
+                              {shortcut.keys[0]}
+                            </kbd>
+                            <span className="text-xs text-stone-400 dark:text-stone-500">~</span>
+                            <kbd className="app-neutral-box app-radius-tag inline-flex min-w-7 items-center justify-center px-2 py-0.5 font-mono text-xs font-semibold text-stone-800 dark:text-stone-200">
+                              {shortcut.keys[1]}
+                            </kbd>
+                          </>
+                        ) : (
+                          shortcut.keys.map((keyLabel) => (
+                            <kbd
+                              key={keyLabel}
+                              className="app-neutral-box app-radius-tag inline-flex min-w-7 items-center justify-center px-2 py-0.5 font-mono text-xs font-semibold text-stone-800 dark:text-stone-200"
+                            >
+                              {keyLabel}
+                            </kbd>
+                          ))
+                        )}
+                      </dd>
+                    </div>
+                  ))}
+                </dl>
               </article>
             </section>
           ) : (

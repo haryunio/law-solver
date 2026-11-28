@@ -8,6 +8,8 @@ interface UseQuestionKeyboardShortcutsOptions {
   onSelectDigit?: (digit: number) => boolean | void;
   onPrevious?: () => void;
   onNext?: (trigger: KeyboardNextTrigger) => void;
+  onToggleAnswer?: () => void;
+  onToggleBookmark?: () => void;
 }
 
 const EDITABLE_SELECTOR =
@@ -49,9 +51,11 @@ export function useQuestionKeyboardShortcuts({
   onSelectDigit,
   onPrevious,
   onNext,
+  onToggleAnswer,
+  onToggleBookmark,
 }: UseQuestionKeyboardShortcutsOptions) {
-  const handlersRef = useRef({ onSelectDigit, onPrevious, onNext });
-  handlersRef.current = { onSelectDigit, onPrevious, onNext };
+  const handlersRef = useRef({ onSelectDigit, onPrevious, onNext, onToggleAnswer, onToggleBookmark });
+  handlersRef.current = { onSelectDigit, onPrevious, onNext, onToggleAnswer, onToggleBookmark };
 
   useEffect(() => {
     if (!enabled) return;
@@ -63,7 +67,13 @@ export function useQuestionKeyboardShortcuts({
       if (document.querySelector('[role="dialog"][aria-modal="true"]')) return;
       if (isEditableElement(event.target) || isEditableElement(document.activeElement)) return;
 
-      const { onSelectDigit: selectDigit, onPrevious: goPrevious, onNext: goNext } = handlersRef.current;
+      const {
+        onSelectDigit: selectDigit,
+        onPrevious: goPrevious,
+        onNext: goNext,
+        onToggleAnswer: toggleAnswer,
+        onToggleBookmark: toggleBookmark,
+      } = handlersRef.current;
 
       if (/^[1-5]$/.test(event.key)) {
         if (event.repeat || !selectDigit) return;
@@ -72,6 +82,22 @@ export function useQuestionKeyboardShortcuts({
           event.preventDefault();
           blurFocusedButton();
         }
+        return;
+      }
+
+      if (event.code === "KeyQ" || event.key.toLowerCase() === "q") {
+        if (event.repeat || !toggleAnswer) return;
+        event.preventDefault();
+        blurFocusedButton();
+        toggleAnswer();
+        return;
+      }
+
+      if (event.code === "KeyW" || event.key.toLowerCase() === "w") {
+        if (event.repeat || !toggleBookmark) return;
+        event.preventDefault();
+        blurFocusedButton();
+        toggleBookmark();
         return;
       }
 

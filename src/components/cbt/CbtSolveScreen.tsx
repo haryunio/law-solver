@@ -175,6 +175,41 @@ export function CbtSolveScreen({
     goToQuestion(index + 1, navigationMethod);
   };
 
+  const handleToggleAnswerReveal = () => {
+    if (!session || !current || isAnswerRevealLoading) return;
+    if (showAnswer) {
+      setShowAnswer(false);
+      return;
+    }
+    if (canRevealAnswer) {
+      setShowAnswer(true);
+      return;
+    }
+    const requestedQuestionId = current.id;
+    setIsAnswerRevealLoading(true);
+    void Promise.resolve(onAnswerRevealRequest?.(requestedQuestionId) ?? false)
+      .then((canReveal) => {
+        if (canReveal && activeQuestionIdRef.current === requestedQuestionId) {
+          setShowAnswer(true);
+        }
+      })
+      .catch(() => undefined)
+      .finally(() => {
+        if (activeQuestionIdRef.current === requestedQuestionId) {
+          setIsAnswerRevealLoading(false);
+        }
+      });
+  };
+
+  const handleToggleBookmark = () => {
+    if (!session || !current) return;
+    if (sessionOverride) {
+      onBookmarkChange?.(current.id);
+    } else {
+      toggleBookmark(session.id, current.id);
+    }
+  };
+
   useQuestionKeyboardShortcuts({
     enabled: Boolean(session && current && !isOmrOpen && !isPauseDialogOpen && !isSubmitDialogOpen),
     containerRef: viewportRef,
@@ -205,6 +240,8 @@ export function CbtSolveScreen({
     onNext: session && index < session.total_questions - 1
       ? (trigger) => goToNext(trigger === "enter" ? "enter" : "next_button")
       : undefined,
+    onToggleAnswer: handleToggleAnswerReveal,
+    onToggleBookmark: handleToggleBookmark,
   });
 
   if (!session) {
@@ -338,30 +375,7 @@ export function CbtSolveScreen({
             <div className="flex shrink-0 items-center gap-2">
               <OmrShortcutButton onClick={() => setIsOmrOpen(true)} expanded={isOmrOpen} className="md:hidden" />
               <button
-                onClick={() => {
-                  if (showAnswer) {
-                    setShowAnswer(false);
-                    return;
-                  }
-                  if (canRevealAnswer) {
-                    setShowAnswer(true);
-                  } else {
-                    const requestedQuestionId = current.id;
-                    setIsAnswerRevealLoading(true);
-                    void Promise.resolve(onAnswerRevealRequest?.(requestedQuestionId) ?? false)
-                      .then((canReveal) => {
-                        if (canReveal && activeQuestionIdRef.current === requestedQuestionId) {
-                          setShowAnswer(true);
-                        }
-                      })
-                      .catch(() => undefined)
-                      .finally(() => {
-                        if (activeQuestionIdRef.current === requestedQuestionId) {
-                          setIsAnswerRevealLoading(false);
-                        }
-                      });
-                  }
-                }}
+                onClick={handleToggleAnswerReveal}
                 disabled={isAnswerRevealLoading}
                 aria-expanded={showAnswer}
                 aria-label={isAnswerRevealLoading ? "정답과 해설을 불러오는 중" : "?"}
@@ -378,13 +392,7 @@ export function CbtSolveScreen({
                   : "?"}
               </button>
               <button
-                onClick={() => {
-                  if (sessionOverride) {
-                    onBookmarkChange?.(current.id);
-                  } else {
-                    toggleBookmark(session.id, current.id);
-                  }
-                }}
+                onClick={handleToggleBookmark}
                 title={current.bookmark ? "책갈피 해제" : "책갈피 추가"}
                 aria-pressed={Boolean(current.bookmark)}
                 className={[

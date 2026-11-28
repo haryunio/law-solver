@@ -386,10 +386,51 @@ describe("CbtSolveScreen keyboard shortcuts", () => {
     input.focus();
     fireEvent.keyDown(input, { key: "1" });
     fireEvent.keyDown(input, { key: "ArrowRight" });
+    fireEvent.keyDown(input, { key: "q", code: "KeyQ" });
+    fireEvent.keyDown(input, { key: "w", code: "KeyW" });
     expect(onAnswerChange).not.toHaveBeenCalled();
     expect(screen.getByText("단답 1")).toBeTruthy();
 
     fireEvent.keyDown(input, { key: "Enter" });
     expect(screen.getByText("단답 2")).toBeTruthy();
+  });
+
+  it("toggles explanation with Q and bookmark with W, including Korean IME key codes", async () => {
+    const onBookmarkChange = vi.fn();
+    let resolveReveal: ((value: boolean) => void) | undefined;
+    const onAnswerRevealRequest = vi.fn(() => new Promise<boolean>((resolve) => {
+      resolveReveal = resolve;
+    }));
+    render(
+      <MemoryRouter>
+        <CbtSolveScreen
+          sessionId={session.id}
+          sessionOverride={session}
+          canRevealAnswer={false}
+          onAnswerRevealRequest={onAnswerRevealRequest}
+          onBookmarkChange={onBookmarkChange}
+        />
+      </MemoryRouter>,
+    );
+
+    // Q triggers explanation reveal and ignores duplicate presses while loading.
+    fireEvent.keyDown(window, { key: "q", code: "KeyQ" });
+    fireEvent.keyDown(window, { key: "q", code: "KeyQ" });
+    expect(onAnswerRevealRequest).toHaveBeenCalledTimes(1);
+    expect(onAnswerRevealRequest).toHaveBeenCalledWith("question-1");
+
+    await act(async () => resolveReveal?.(true));
+    await waitFor(() => expect(screen.getByText("첫 번째 해설")).toBeTruthy());
+
+    // Pressing Q again (even under Korean IME layout) hides the explanation.
+    fireEvent.keyDown(window, { key: "ㅂ", code: "KeyQ" });
+    expect(screen.queryByText("첫 번째 해설")).toBeNull();
+
+    // W toggles bookmark (both English and Korean IME key code) and ignores modifier shortcuts.
+    fireEvent.keyDown(window, { key: "w", code: "KeyW" });
+    fireEvent.keyDown(window, { key: "ㅈ", code: "KeyW" });
+    fireEvent.keyDown(window, { key: "w", code: "KeyW", metaKey: true });
+    expect(onBookmarkChange).toHaveBeenCalledTimes(2);
+    expect(onBookmarkChange).toHaveBeenCalledWith("question-1");
   });
 });
