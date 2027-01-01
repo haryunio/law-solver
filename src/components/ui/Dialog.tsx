@@ -65,6 +65,7 @@ export function Dialog({
     const handleKeyDown = (event: KeyboardEvent) => {
       if (!isTopDialog()) return;
       if (event.key === "Escape") {
+        if (document.querySelector('[data-floating-layer="true"]')) return;
         event.preventDefault();
         event.stopImmediatePropagation();
         onCloseRef.current?.();
@@ -87,7 +88,12 @@ export function Dialog({
       }
     };
     const handleFocusIn = (event: FocusEvent) => {
-      if (isTopDialog() && event.target instanceof Node && !surface.contains(event.target)) {
+      if (
+        isTopDialog()
+        && event.target instanceof Node
+        && !surface.contains(event.target)
+        && !(event.target instanceof Element && event.target.closest('[data-floating-layer="true"]'))
+      ) {
         (getFocusableElements(surface)[0] ?? surface).focus({ preventScroll: true });
       }
     };

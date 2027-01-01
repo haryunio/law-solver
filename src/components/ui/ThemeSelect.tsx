@@ -1,4 +1,5 @@
 import { KeyboardEvent, useEffect, useId, useRef, useState } from "react";
+import { FloatingMenuPortal } from "./FloatingMenuPortal";
 
 export interface ThemeSelectOption {
   value: string;
@@ -24,6 +25,8 @@ export function ThemeSelect({
   const selectedIndex = Math.max(0, options.findIndex((option) => option.value === value));
   const [activeIndex, setActiveIndex] = useState(selectedIndex);
   const rootRef = useRef<HTMLDivElement | null>(null);
+  const triggerRef = useRef<HTMLButtonElement | null>(null);
+  const menuRef = useRef<HTMLDivElement | null>(null);
   const listboxId = useId();
   const selectedOption = options[selectedIndex];
 
@@ -31,7 +34,10 @@ export function ThemeSelect({
     if (!isOpen) return;
 
     const handlePointerDown = (event: PointerEvent) => {
-      if (!rootRef.current?.contains(event.target as Node)) setIsOpen(false);
+      const target = event.target as Node | null;
+      if (!rootRef.current?.contains(target) && !menuRef.current?.contains(target)) {
+        setIsOpen(false);
+      }
     };
 
     document.addEventListener("pointerdown", handlePointerDown);
@@ -53,6 +59,7 @@ export function ThemeSelect({
     onChange(option.value);
     setActiveIndex(index);
     setIsOpen(false);
+    triggerRef.current?.focus({ preventScroll: true });
   };
 
   const handleKeyDown = (event: KeyboardEvent<HTMLButtonElement>) => {
@@ -85,6 +92,7 @@ export function ThemeSelect({
 
     if (event.key === "Escape" && isOpen) {
       event.preventDefault();
+      event.stopPropagation();
       setIsOpen(false);
     }
   };
@@ -94,10 +102,14 @@ export function ThemeSelect({
       ref={rootRef}
       className={["relative", className].join(" ")}
       onBlur={(event) => {
-        if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setIsOpen(false);
+        const nextFocus = event.relatedTarget as Node | null;
+        if (!rootRef.current?.contains(nextFocus) && !menuRef.current?.contains(nextFocus)) {
+          setIsOpen(false);
+        }
       }}
     >
       <button
+        ref={triggerRef}
         type="button"
         aria-label={ariaLabel}
         aria-haspopup="listbox"
@@ -120,12 +132,20 @@ export function ThemeSelect({
         </span>
       </button>
 
-      {isOpen ? (
+      <FloatingMenuPortal
+        open={isOpen}
+        anchorRef={triggerRef}
+        menuRef={menuRef}
+        matchWidth
+        offset={8}
+        maxHeight={240}
+      >
         <div
+          ref={menuRef}
           id={listboxId}
           role="listbox"
           aria-label={ariaLabel}
-          className="app-select-menu absolute left-0 right-0 top-full z-50 mt-2 max-h-60 overflow-y-auto rounded-xl p-1.5"
+          className="app-select-menu min-h-0 max-h-60 overflow-y-auto rounded-xl p-1.5"
         >
           {options.map((option, optionIndex) => {
             const isSelected = option.value === value;
@@ -154,7 +174,7 @@ export function ThemeSelect({
             );
           })}
         </div>
-      ) : null}
+      </FloatingMenuPortal>
     </div>
   );
 }

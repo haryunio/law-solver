@@ -344,62 +344,78 @@ export function SettingsPage() {
             <section role="tabpanel" className="app-content-stagger space-y-4">
               <article className="app-card rounded-2xl border p-5 sm:p-6">
                 <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
-                  <div>
+                  <div className="min-w-0">
                     <p className="text-xs font-bold tracking-[0.14em] text-red-600 dark:text-red-400">LOCAL DATA</p>
-                    <h2 className="mt-2 text-xl font-bold text-stone-950 dark:text-stone-100">오프라인 문제 풀이 데이터 관리</h2>
+                    <h2 className="mt-2 text-xl font-bold text-stone-950 dark:text-stone-100">브라우저 데이터 관리</h2>
                     <p className="mt-1 text-xs leading-5 text-stone-500 dark:text-stone-400">
-                      오프라인으로 등록한 과목, 문제와 풀이 기록을 관리합니다. Premium 온라인 문제 풀이 데이터는 포함되지 않습니다.
+                      이 브라우저에 저장된 오프라인 과목, 문제와 풀이 기록을 파일로 백업하거나 복구합니다.
                     </p>
                   </div>
-                  <div className="app-neutral-box grid shrink-0 grid-cols-3 overflow-hidden rounded-xl text-center">
-                    <div className="border-r border-stone-200 px-4 py-3 dark:border-stone-700">
-                      <p className="text-[11px] text-stone-500">과목</p>
-                      <p className="mt-1 font-bold tabular-nums">{subjects.length}</p>
+                  <div className="app-neutral-box app-radius-inset grid shrink-0 grid-cols-3 overflow-hidden rounded-xl text-center">
+                    <div className="border-r border-stone-200 px-4 py-2.5 dark:border-stone-700">
+                      <p className="text-[11px] text-stone-500 dark:text-stone-400">과목</p>
+                      <p className="mt-0.5 text-sm font-bold tabular-nums text-stone-900 dark:text-stone-100">{subjects.length}</p>
                     </div>
-                    <div className="border-r border-stone-200 px-4 py-3 dark:border-stone-700">
-                      <p className="text-[11px] text-stone-500">문제</p>
-                      <p className="mt-1 font-bold tabular-nums">{problemSets.length}</p>
+                    <div className="border-r border-stone-200 px-4 py-2.5 dark:border-stone-700">
+                      <p className="text-[11px] text-stone-500 dark:text-stone-400">문제</p>
+                      <p className="mt-0.5 text-sm font-bold tabular-nums text-stone-900 dark:text-stone-100">{problemSets.length}</p>
                     </div>
-                    <div className="px-4 py-3">
-                      <p className="text-[11px] text-stone-500">세션</p>
-                      <p className="mt-1 font-bold tabular-nums">{sessions.length}</p>
+                    <div className="px-4 py-2.5">
+                      <p className="text-[11px] text-stone-500 dark:text-stone-400">세션</p>
+                      <p className="mt-0.5 text-sm font-bold tabular-nums text-stone-900 dark:text-stone-100">{sessions.length}</p>
                     </div>
+                  </div>
+                </div>
+
+                <div className="mt-5 grid gap-3 sm:grid-cols-3">
+                  <div className="app-subtle-surface app-radius-inset flex flex-col justify-between gap-4 rounded-xl border p-4">
+                    <div>
+                      <h3 className="text-sm font-bold text-stone-900 dark:text-stone-100">파일로 백업</h3>
+                      <p className="mt-1 text-xs leading-5 text-stone-500 dark:text-stone-400">
+                        현재 데이터를 JSON 파일로 저장합니다.
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={handleBackup}
+                      className="app-button-secondary w-full rounded-xl px-4 py-2.5 text-sm font-semibold"
+                    >
+                      백업 파일로 저장
+                    </button>
+                  </div>
+                  <div className="app-subtle-surface app-radius-inset flex flex-col justify-between gap-4 rounded-xl border p-4">
+                    <div>
+                      <h3 className="text-sm font-bold text-stone-900 dark:text-stone-100">백업 파일 복구</h3>
+                      <p className="mt-1 text-xs leading-5 text-stone-500 dark:text-stone-400">
+                        백업 JSON 파일로 현재 데이터를 교체합니다.
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={handleRestore}
+                      className="app-button-secondary w-full rounded-xl px-4 py-2.5 text-sm font-semibold"
+                    >
+                      백업 파일 선택
+                    </button>
+                  </div>
+                  <div className="app-subtle-surface app-radius-inset flex flex-col justify-between gap-4 rounded-xl border p-4">
+                    <div>
+                      <h3 className="text-sm font-bold text-red-700 dark:text-red-400">전체 초기화</h3>
+                      <p className="mt-1 text-xs leading-5 text-stone-500 dark:text-stone-400">
+                        이 브라우저의 오프라인 데이터를 모두 삭제합니다.
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={handleReset}
+                      className="app-radius-control w-full rounded-xl border border-red-200 bg-red-50 px-4 py-2.5 text-sm font-semibold text-red-700 transition-colors hover:bg-red-100 dark:border-red-900/60 dark:bg-red-950/30 dark:text-red-400 dark:hover:bg-red-950/50"
+                    >
+                      문제 풀이 데이터 초기화
+                    </button>
                   </div>
                 </div>
               </article>
 
-              <div className="grid gap-4 md:grid-cols-3">
-                <article className="app-card flex flex-col rounded-2xl border p-5">
-                  <h3 className="font-bold text-stone-950 dark:text-stone-100">파일로 백업하기</h3>
-                  <p className="mt-1 flex-1 text-xs leading-5 text-stone-500 dark:text-stone-400">
-                    오프라인 문제 풀이 데이터를 JSON 파일로 저장합니다.
-                  </p>
-                  <button onClick={handleBackup} className="app-button-secondary mt-5 rounded-xl px-4 py-3 text-sm font-semibold">
-                    백업 파일로 저장
-                  </button>
-                </article>
-                <article className="app-card flex flex-col rounded-2xl border p-5">
-                  <h3 className="font-bold text-stone-950 dark:text-stone-100">백업 파일 불러오기</h3>
-                  <p className="mt-1 flex-1 text-xs leading-5 text-stone-500 dark:text-stone-400">
-                    백업 JSON으로 현재 오프라인 문제 풀이 데이터를 교체합니다.
-                  </p>
-                  <button onClick={handleRestore} className="app-button-secondary mt-5 rounded-xl px-4 py-3 text-sm font-semibold">
-                    백업 파일 선택
-                  </button>
-                </article>
-                <article className="app-card flex flex-col rounded-2xl border p-5">
-                  <h3 className="font-bold text-red-700 dark:text-red-400">전체 초기화</h3>
-                  <p className="mt-1 flex-1 text-xs leading-5 text-stone-500 dark:text-stone-400">
-                    이 브라우저의 오프라인 문제 풀이 데이터를 모두 삭제합니다.
-                  </p>
-                  <button
-                    onClick={handleReset}
-                    className="app-radius-control mt-5 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-semibold text-red-700 transition-colors hover:bg-red-100 dark:border-red-900/60 dark:bg-red-950/30 dark:text-red-400 dark:hover:bg-red-950/50"
-                  >
-                    문제 풀이 데이터 초기화
-                  </button>
-                </article>
-              </div>
               <CloudBackupSection />
             </section>
           )}
