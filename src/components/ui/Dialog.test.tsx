@@ -4,6 +4,7 @@ import { StrictMode, useState } from "react";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { Dialog } from "./Dialog";
+import { ThemeSelect } from "./ThemeSelect";
 
 afterEach(() => {
   cleanup();
@@ -123,5 +124,44 @@ describe("Dialog", () => {
     expect(document.body.style.overflow).toBe("hidden");
     view.unmount();
     expect(document.body.style.overflow).toBe("");
+  });
+
+  it("allows portaled ThemeSelect interaction and closes the menu before the dialog on Escape", () => {
+    function DialogWithSelect({ onClose }: { onClose: () => void }) {
+      const [value, setValue] = useState("asc");
+      return (
+        <Dialog labelledBy="select-dialog-title" onClose={onClose}>
+          <h2 id="select-dialog-title">정렬 선택</h2>
+          <ThemeSelect
+            ariaLabel="정렬 방향"
+            value={value}
+            options={[{ value: "asc", label: "오름차순" }, { value: "desc", label: "내림차순" }]}
+            onChange={setValue}
+          />
+        </Dialog>
+      );
+    }
+    const onClose = vi.fn();
+    render(<DialogWithSelect onClose={onClose} />);
+    const trigger = screen.getByRole("button", { name: "정렬 방향" });
+    fireEvent.click(trigger);
+
+    const dialog = screen.getByRole("dialog", { name: "정렬 선택" });
+    const listbox = screen.getByRole("listbox", { name: "정렬 방향" });
+    expect(listbox.closest('[data-floating-layer="true"]')?.parentElement).toBe(dialog);
+
+    // First Escape closes only the dropdown, keeping the dialog open.
+    fireEvent.keyDown(trigger, { key: "Escape" });
+    expect(screen.queryByRole("listbox")).toBeNull();
+    expect(onClose).not.toHaveBeenCalled();
+
+    // Opening again and selecting an option works inside the dialog focus trap.
+    fireEvent.click(trigger);
+    fireEvent.click(screen.getByRole("option", { name: "내림차순" }));
+    expect(trigger.textContent).toContain("내림차순");
+
+    // Second Escape (with dropdown closed) closes the dialog.
+    fireEvent.keyDown(trigger, { key: "Escape" });
+    expect(onClose).toHaveBeenCalledOnce();
   });
 });

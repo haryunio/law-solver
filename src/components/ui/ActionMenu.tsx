@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
+import { FloatingMenuPortal } from "./FloatingMenuPortal";
 
 interface ActionMenuItem {
   id: string;
@@ -12,25 +13,27 @@ export function ActionMenu({ label, items, size = "compact" }: { label: string; 
   const [active, setActive] = useState(0);
   const rootRef = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
+  const menuRef = useRef<HTMLDivElement>(null);
   const itemRefs = useRef<(HTMLButtonElement | null)[]>([]);
   const menuId = useId();
 
   useEffect(() => {
     if (!open) return;
     const closeOutside = (event: PointerEvent) => {
-      if (!rootRef.current?.contains(event.target as Node)) setOpen(false);
+      const target = event.target as Node | null;
+      if (!rootRef.current?.contains(target) && !menuRef.current?.contains(target)) setOpen(false);
     };
     document.addEventListener("pointerdown", closeOutside);
     return () => document.removeEventListener("pointerdown", closeOutside);
   }, [open]);
 
   useEffect(() => {
-    if (open) itemRefs.current[active]?.focus();
+    if (open) itemRefs.current[active]?.focus({ preventScroll: true });
   }, [open, active]);
 
   const close = () => {
     setOpen(false);
-    triggerRef.current?.focus();
+    triggerRef.current?.focus({ preventScroll: true });
   };
   const handleKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
     if (!items.length) return;
@@ -55,7 +58,8 @@ export function ActionMenu({ label, items, size = "compact" }: { label: string; 
       className="relative"
       onKeyDown={handleKeyDown}
       onBlur={(event) => {
-        if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setOpen(false);
+        const nextFocus = event.relatedTarget as Node | null;
+        if (!rootRef.current?.contains(nextFocus) && !menuRef.current?.contains(nextFocus)) setOpen(false);
       }}
     >
       <button
@@ -75,8 +79,14 @@ export function ActionMenu({ label, items, size = "compact" }: { label: string; 
           <circle cx="8" cy="3" r="1.25" /><circle cx="8" cy="8" r="1.25" /><circle cx="8" cy="13" r="1.25" />
         </svg>
       </button>
-      {open ? (
-        <div id={menuId} role="menu" aria-label={label} className="app-select-menu absolute right-0 top-full z-50 mt-1.5 min-w-32 rounded-xl p-1">
+      <FloatingMenuPortal
+        open={open}
+        anchorRef={triggerRef}
+        menuRef={menuRef}
+        align="right"
+        offset={6}
+      >
+        <div ref={menuRef} id={menuId} role="menu" aria-label={label} className="app-select-menu min-w-32 rounded-xl p-1">
           {items.map((item, index) => (
             <button
               key={item.id}
@@ -94,7 +104,7 @@ export function ActionMenu({ label, items, size = "compact" }: { label: string; 
             </button>
           ))}
         </div>
-      ) : null}
+      </FloatingMenuPortal>
     </div>
   );
 }

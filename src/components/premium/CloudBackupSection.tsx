@@ -45,17 +45,11 @@ const formatDate = (value: string) =>
     new Date(value),
   );
 
-const formatBytes = (value: number) => {
-  if (value < 1_000) return `${value.toLocaleString("ko-KR")} B`;
-  if (value < 1_000_000) return `${(value / 1_000).toFixed(1)} KB`;
-  return `${(value / 1_000_000).toFixed(1)} MB`;
-};
-
 const operationLabel: Record<string, string> = {
-  encrypting: "압축·암호화하는 중",
+  encrypting: "압축하고 암호화하는 중",
   uploading: "암호화된 백업을 올리는 중",
   downloading: "클라우드 데이터를 내려받는 중",
-  decrypting: "내려받은 데이터를 복호화·검증하는 중",
+  decrypting: "내려받은 데이터를 복호화하고 검증하는 중",
   applying: "이 브라우저에 저장하는 중",
   deleting: "클라우드 데이터를 삭제하는 중",
 };
@@ -74,15 +68,15 @@ function comparisonCard({
   questionCount: number;
 }) {
   return (
-    <article className="app-neutral-box rounded-xl border p-3">
-      <p className="text-[11px] font-bold tracking-[0.08em] text-stone-500 dark:text-stone-400">
+    <article className="app-neutral-box app-radius-inset rounded-xl border p-4">
+      <p className="text-xs font-semibold text-stone-500 dark:text-stone-400">
         {label}
       </p>
-      <p className="mt-2 text-sm font-bold text-stone-900 dark:text-stone-100">
+      <p className="mt-1.5 text-sm font-bold text-stone-900 dark:text-stone-100">
         {formatDate(dataModifiedAt)}
       </p>
       <p className="mt-1 text-xs text-stone-500 dark:text-stone-400">
-        과목 {subjectCount.toLocaleString("ko-KR")}개 / 세션 {sessionCount.toLocaleString("ko-KR")}개 / 문항 {questionCount.toLocaleString("ko-KR")}개
+        과목 {subjectCount.toLocaleString("ko-KR")}개, 세션 {sessionCount.toLocaleString("ko-KR")}개, 문항 {questionCount.toLocaleString("ko-KR")}개
       </p>
     </article>
   );
@@ -299,34 +293,40 @@ export function CloudBackupSection() {
               <PremiumBadge />
             </div>
             <h2 className="mt-2 text-xl font-bold text-stone-950 dark:text-stone-100">
-              클라우드에 문제 풀이 데이터 백업하기
+              클라우드 백업
             </h2>
-            <p className="mt-1 max-w-2xl text-xs leading-5 text-stone-500 dark:text-stone-400">
-              Law Solver Premium 사용자는 오프라인 문제 풀이 데이터를 Law Solver 클라우드 서버에 백업하고 복구할 수 있습니다.
+            <p className="mt-1 text-xs leading-5 text-stone-500 dark:text-stone-400">
+              오프라인 문제 풀이 데이터를 암호화해 서버에 보관하고 다른 기기에서 복구합니다.
             </p>
+          </div>
+          <div className="flex shrink-0 flex-wrap items-center gap-2">
+            {loading ? (
+              <div role="status" aria-label="클라우드 백업 정보를 불러오는 중">
+                <SkeletonBlock className="h-8 w-24 rounded-lg" />
+              </div>
+            ) : (
+              <span
+                className={[
+                  "app-radius-tag inline-flex items-center border px-2.5 py-1 text-xs font-semibold",
+                  activePremium
+                    ? "border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-900/60 dark:bg-emerald-950/30 dark:text-emerald-400"
+                    : "border-stone-200 bg-stone-100 text-stone-600 dark:border-stone-700 dark:bg-stone-800 dark:text-stone-300",
+                ].join(" ")}
+              >
+                {!isSignedIn ? "로그인 필요" : activePremium ? "사용 가능" : "Premium 필요"}
+              </span>
+            )}
             <button
               type="button"
               onClick={() => setIsInfoOpen(true)}
-              className="mt-1.5 text-xs font-semibold text-red-600 underline decoration-red-200 underline-offset-4 transition-colors hover:text-red-700 dark:text-red-400 dark:decoration-red-900 dark:hover:text-red-300"
+              className="app-button-secondary rounded-xl px-3 py-1.5 text-xs font-semibold"
             >
-              자세히 알아보기
+              이용 안내
             </button>
           </div>
-          {loading ? (
-            <div className="w-full max-w-[220px]" role="status" aria-label="클라우드 백업 정보를 불러오는 중">
-              <SkeletonBlock className="h-20 rounded-xl" />
-            </div>
-          ) : (
-            <div className="app-neutral-box shrink-0 rounded-xl border px-4 py-3 text-sm">
-              <p className="text-xs text-stone-500 dark:text-stone-400">이용 상태</p>
-              <p className="mt-1 font-bold text-stone-900 dark:text-stone-100">
-                {!isSignedIn ? "로그인 필요" : activePremium ? "클라우드 사용 가능" : "Premium 이용 기간 아님"}
-              </p>
-            </div>
-          )}
         </div>
 
-        <div className="mt-5 grid gap-3 lg:grid-cols-2">
+        <div className="mt-5 grid gap-3 sm:grid-cols-2">
           {comparisonCard({ label: "이 브라우저", ...localStats })}
           {metadata?.backup
             ? comparisonCard({
@@ -337,48 +337,56 @@ export function CloudBackupSection() {
               questionCount: metadata.backup.questionCount,
             })
             : (
-              <article className="app-neutral-box flex min-h-[82px] items-center justify-center rounded-xl border p-3 text-center text-xs text-stone-500 dark:text-stone-400">
-                {isSignedIn ? "아직 저장된 클라우드 백업이 없습니다." : "로그인하면 클라우드 백업 정보를 확인할 수 있습니다."}
+              <article className="app-neutral-box app-radius-inset flex min-h-[88px] items-center justify-center rounded-xl border p-4 text-center text-xs text-stone-500 dark:text-stone-400">
+                {isSignedIn ? "저장된 클라우드 백업이 없습니다." : "로그인하면 클라우드 백업 정보를 확인할 수 있습니다."}
               </article>
             )}
         </div>
 
         {metadata?.backup?.deletionScheduledAt ? (
-          <p className="mt-3 text-xs font-medium text-amber-700 dark:text-amber-400">
-            Premium 만료로 백업·내려받기가 중지되었습니다. 이 데이터는 {formatDate(metadata.backup.deletionScheduledAt)} 이후 자동 삭제될 수 있습니다.
+          <p className="app-radius-inset mt-4 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs leading-5 text-amber-900 dark:border-amber-900/60 dark:bg-amber-950/30 dark:text-amber-200">
+            Premium 이용 기간이 끝나 백업과 내려받기가 중지되었습니다. 저장된 데이터는 {formatDate(metadata.backup.deletionScheduledAt)} 이후 자동 삭제될 수 있습니다.
           </p>
         ) : null}
 
-        <div className="mt-5 flex flex-col gap-3 border-t border-stone-200 pt-5 sm:flex-row sm:items-end sm:justify-between dark:border-stone-700">
-          <div className="text-xs leading-5 text-stone-500 dark:text-stone-400">
-            <p>암호화 최종본 최대 15MB · 비밀번호 최소 8자</p>
+        <div className="mt-5 flex flex-col gap-3 border-t border-stone-200 pt-4 sm:flex-row sm:items-center sm:justify-between dark:border-stone-800">
+          <div className="text-xs text-stone-500 dark:text-stone-400">
             {metadata ? (
               <p>
-                오늘 남은 백업 {Math.max(0, uploadRemaining)}회 · 내려받기 {Math.max(0, restoreRemaining)}회 · 초기화 {formatDate(metadata.limits.resetsAt)}
+                오늘 남은 횟수: 백업 {Math.max(0, uploadRemaining)}회, 내려받기 {Math.max(0, restoreRemaining)}회
+                {uploadRemaining <= 0 || restoreRemaining <= 0
+                  ? ` (${formatDate(metadata.limits.resetsAt)} 초기화)`
+                  : ""}
               </p>
             ) : null}
           </div>
-          <div className="grid gap-2 sm:flex">
+          <div className="grid gap-2 sm:flex sm:items-center">
             {metadata?.backup ? (
               <button
                 type="button"
                 onClick={() => setDeleteConfirm(true)}
                 disabled={Boolean(operation)}
-                className="app-radius-control rounded-xl border border-red-200 bg-red-50 px-4 py-2.5 text-sm font-semibold text-red-700 disabled:opacity-50 dark:border-red-900/60 dark:bg-red-950/30 dark:text-red-400"
-              >클라우드 데이터 삭제</button>
+                className="app-radius-control rounded-xl border border-red-200 bg-red-50 px-4 py-2.5 text-sm font-semibold text-red-700 transition-colors hover:bg-red-100 disabled:opacity-50 dark:border-red-900/60 dark:bg-red-950/30 dark:text-red-400 dark:hover:bg-red-950/50"
+              >
+                클라우드 데이터 삭제
+              </button>
             ) : null}
             <button
               type="button"
               onClick={() => setModalMode("restore")}
               disabled={transferDisabled || !metadata?.backup || restoreRemaining <= 0}
               className="app-button-secondary rounded-xl px-4 py-2.5 text-sm font-semibold disabled:cursor-not-allowed disabled:opacity-50"
-            >클라우드에서 내려받기</button>
+            >
+              클라우드에서 내려받기
+            </button>
             <button
               type="button"
               onClick={() => setModalMode("upload")}
               disabled={transferDisabled || uploadRemaining <= 0}
               className="app-button-primary rounded-xl px-4 py-2.5 text-sm font-semibold disabled:cursor-not-allowed disabled:opacity-50"
-            >{metadata?.backup ? "클라우드에 다시 백업하기" : "클라우드에 백업하기"}</button>
+            >
+              {metadata?.backup ? "클라우드에 다시 백업하기" : "클라우드에 백업하기"}
+            </button>
           </div>
         </div>
       </article>
