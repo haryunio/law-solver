@@ -157,7 +157,13 @@ const titleId = useId();
 
 `labelledBy`는 필수입니다. 같은 화면에 여러 인스턴스가 생길 수 있으면 `useId()`를 사용하세요. `describedBy`는 짧은 설명 문단의 ID를 연결할 때 사용합니다. `surfaceClassName`을 지정하면 패널의 최대 폭, 최대 높이와 내부 스크롤도 함께 정합니다. 바깥 레이어의 기본 우선순위는 `z-[100]`이며 `className`으로 조정할 수 있습니다.
 
-현재 `ConfirmDialog`, `LegalDocumentModal`, `CsvGuideDialog`와 클라우드 백업/내려받기 창이 이 기반을 사용합니다. 단순 확인은 `ConfirmDialog`를 먼저 선택하고, 약관 문서는 `LegalDocumentModal`을 사용합니다. `ConfirmDialog`에서 취소가 있는 작업은 `onCancel`을 반드시 전달하세요. 취소가 없는 단순 안내는 기존 계약대로 닫기와 확인이 같은 `onConfirm`을 호출합니다. 저장 중에는 `pending`을 전달해 확인과 닫기를 모두 잠급니다.
+현재 `ConfirmDialog`, `LegalDocumentModal`, `CsvGuideDialog`와 클라우드 백업/내려받기 창, 클라우드 백업 이용 안내 창이 이 기반을 사용합니다. 단순 확인은 `ConfirmDialog`를 먼저 선택하고, 약관 문서는 `LegalDocumentModal`을 사용합니다. `ConfirmDialog`에서 취소가 있는 작업은 `onCancel`을 반드시 전달하세요. 취소가 없는 단순 안내는 기존 계약대로 닫기와 확인이 같은 `onConfirm`을 호출합니다. 저장 중에는 `pending`을 전달해 확인과 닫기를 모두 잠급니다.
+
+플로팅 레이어의 z-index 기준은 다음과 같습니다.
+
+- `Dialog` (`z-[100]`): 중앙 대화상자와 확인 창
+- `FloatingMenuPortal` (`z-[110]`): `ThemeSelect`와 `ActionMenu`의 열린 메뉴. 일반 화면에서는 `document.body` 포털, `Dialog` 안에서는 `role="dialog"` 레이어 포털과 `data-floating-layer="true"`를 사용해 `.app-card`의 `backdrop-filter` 쌓임 맥락이나 `Dialog` 내부 스크롤에 가려지지 않으며, `Dialog` 안에서 열린 경우 Escape는 메뉴를 먼저 닫고 포커스 트랩과 충돌하지 않습니다.
+- `Toast` (`z-[120]`): 최상단 일시적 상태 알림
 
 클라우드 작업 창은 콘텐츠의 등장 효과나 탭 전환 영역 안에 직접 렌더링하지 않습니다. `Dialog`의 body 포털로 화면 전체를 덮어 GNB 위쪽까지 동일하게 어둡게 하고 2px 블러를 적용합니다. 암호화, 전송, 복호화, 로컬 저장 중에는 `onClose`를 생략하고 닫기 버튼도 비활성화합니다. 닫을 때 비밀번호와 복구 캐시를 비우는 책임은 `CloudBackupSection`에 남습니다.
 
@@ -175,7 +181,8 @@ const titleId = useId();
 | `LandingHeaderView` | 실제 랜딩 메뉴의 표시 컴포넌트. 갤러리의 `preview`는 고정 위치만 해제하고 플로팅 상태와 버튼 상태를 메모리에서 제어 |
 | `MiniAppHeader`, `MiniAppHeaderView` | 개별 미니 앱의 sticky GNB와 설정을 변경하지 않는 갤러리 예시 |
 | `AppFooter` | 앱 내부 화면 푸터 |
-| `ThemeSelect` | 앱의 모든 드롭다운. 네이티브 select로 교체하지 않음 |
+| `ThemeSelect` | 앱의 모든 드롭다운. 네이티브 select로 교체하지 않음. `FloatingMenuPortal`로 카드와 모달 위에 표시 |
+| `FloatingMenuPortal` | `ThemeSelect`와 `ActionMenu` 메뉴를 `document.body` 포털(`z-[110]`)로 배치하고 화면 경계에 맞춰 위치 계산 |
 | `ThemeToggleButton` | 랜딩, `/home`, 미니 앱의 테마 전환 아이콘 버튼. 상태와 콜백을 받아 공통 접근성 이름을 표시 |
 | `StudyChoiceNumber` | 5지선다 풀이/복습의 16px 원형 테두리와 10px 일반 숫자. 16px 번호 열과 8px 간격으로 본문 공간 확보 |
 | `OmrShortcutButton` | 풀이 화면과 갤러리가 공유하는 32px 원형 OMR 버튼 |

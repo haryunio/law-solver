@@ -90,4 +90,16 @@ describe("ActionMenu", () => {
     expect(rename).not.toHaveBeenCalled();
     expect(remove).not.toHaveBeenCalled();
   });
+
+  it("renders the menu in a document.body floating portal outside card stacking contexts", () => {
+    const { container } = render(
+      <article className="app-card">
+        <ActionMenu label="카드 메뉴" items={[{ id: "edit", label: "편집", onSelect: vi.fn() }]} />
+      </article>,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "카드 메뉴" }));
+    const menu = screen.getByRole("menu", { name: "카드 메뉴" });
+    expect(container.contains(menu)).toBe(false);
+    expect(menu.closest('[data-floating-layer="true"]')?.parentElement).toBe(document.body);
+  });
 });
